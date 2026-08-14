@@ -24,7 +24,7 @@ export async function enrichRatings(opts: {
   onProgress?: (done: number, total: number) => void;
 }): Promise<EnrichResult> {
   const { max, staleAfterDays = 90, onProgress } = opts;
-  const db = getDb();
+  const db = await getDb();
 
   const staleBefore = new Date(
     Date.now() - staleAfterDays * 24 * 60 * 60 * 1000,

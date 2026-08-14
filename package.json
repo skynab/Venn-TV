@@ -13,6 +13,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
+    "seed:dev": "tsx scripts/seed-dev.ts",
+    "preflight": "tsx scripts/preflight.ts",
+    "verify:catalog": "tsx scripts/verify-catalog.ts",
     "ingest:catalog": "tsx scripts/ingest-catalog.ts",
     "ingest:ratings": "tsx scripts/ingest-ratings.ts",
     "refresh:providers": "tsx scripts/refresh-providers.ts"
@@ -24,6 +27,7 @@
     "next": "16.2.12",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "server-only": "^0.0.1",
     "zod": "^4.1.13"
   },
   "devDependencies": {

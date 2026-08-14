@@ -1,5 +1,6 @@
 import "dotenv/config";
 
+import { closeDb } from "../src/db";
 import { enrichRatings } from "../src/ingest/ratings";
 
 /**
@@ -38,7 +39,17 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    // PGlite holds the event loop open, so the connection must be closed or
+    // the script never exits. But its WASM runtime resets process.exitCode on
+    // close, which would silently turn a failed check into a green CI run —
+    // so capture the intended code and restore it afterwards.
+    const code = process.exitCode ?? 0;
+    await closeDb();
+    process.exitCode = code;
+  });

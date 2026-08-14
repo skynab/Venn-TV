@@ -1,65 +1,111 @@
-import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+import { FilterPanel } from "@/components/FilterPanel";
+import { Pagination } from "@/components/Pagination";
+import { TitleCard } from "@/components/TitleCard";
+import { getDb } from "@/db";
+import {
+  browseTitles,
+  getFilterOptions,
+  getServicesForTitles,
+} from "@/lib/browse";
+import {
+  PAGE_SIZE,
+  parseFilters,
+  parsePage,
+  parseSort,
+  type ParamRecord,
+} from "@/lib/search-params";
+
+export const dynamic = "force-dynamic";
+
+export default async function BrowsePage({
+  searchParams,
+}: {
+  searchParams: Promise<ParamRecord>;
+}) {
+  const params = await searchParams;
+  const filters = parseFilters(params);
+  const sort = parseSort(params);
+  const page = parsePage(params);
+
+  const db = await getDb();
+  const [{ items, total }, options] = await Promise.all([
+    browseTitles(db, {
+      filters,
+      sort,
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+    }),
+    getFilterOptions(db),
+  ]);
+
+  const services = await getServicesForTitles(
+    db,
+    items.map((i) => i.id),
+  );
+
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="mx-auto w-full max-w-7xl px-5 py-8 lg:px-8">
+      <header className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-white">
+            Browse
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-1 text-sm text-white/50">
+            {total.toLocaleString()} title{total === 1 ? "" : "s"} streaming now
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        <Link
+          href="/session/new"
+          className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-neutral-950 transition hover:bg-white/90"
+        >
+          Start matching →
+        </Link>
+      </header>
+
+      <div className="grid gap-10 lg:grid-cols-[240px_1fr]">
+        <FilterPanel services={options.services} genres={options.genres} />
+
+        <main>
+          {items.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+              {items.map((title) => (
+                <li key={title.id}>
+                  <TitleCard
+                    title={title}
+                    services={services.get(title.id) ?? []}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            params={params}
+            basePath="/"
+          />
+        </main>
+      </div>
     </div>
   );
 }
+
+function EmptyState() {
+  return (
+    <div className="rounded-xl border border-dashed border-white/15 px-6 py-20 text-center">
+      <p className="text-white/70">Nothing matches those filters.</p>
+      <p className="mt-1 text-sm text-white/40">
+        Try clearing a score minimum — titles without that score are hidden
+        while one is set.
+      </p>
+    </div>
+  );
+}
+

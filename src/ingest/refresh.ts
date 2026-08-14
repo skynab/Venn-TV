@@ -29,7 +29,7 @@ export async function refreshProviders(opts: {
   onProgress?: (done: number, total: number) => void;
 }): Promise<RefreshResult> {
   const { max, region = watchRegion(), onProgress } = opts;
-  const db = getDb();
+  const db = await getDb();
 
   const queue = await db
     .select({
@@ -170,7 +170,7 @@ export async function refreshProviders(opts: {
 
 /** Titles that no service carries any more, for reporting. */
 export async function countInactive(): Promise<number> {
-  const db = getDb();
+  const db = await getDb();
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(titles)

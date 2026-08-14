@@ -54,7 +54,7 @@ interface Offer {
  * service rename cannot quietly empty out a filter.
  */
 export async function syncProviders(region = watchRegion()) {
-  const db = getDb();
+  const db = await getDb();
   const [movieProviders, tvProviders] = await Promise.all([
     fetchProviders("movie", region),
     fetchProviders("tv", region),
@@ -97,7 +97,7 @@ export async function syncProviders(region = watchRegion()) {
 }
 
 export async function syncGenres() {
-  const db = getDb();
+  const db = await getDb();
   const [movieGenres, tvGenres] = await Promise.all([
     fetchGenres("movie"),
     fetchGenres("tv"),
@@ -142,7 +142,7 @@ export async function collectTargetTitles(opts: {
     onProgress,
   } = opts;
 
-  const db = getDb();
+  const db = await getDb();
   const tracked = await db
     .select({ id: providers.id, groupKey: providers.groupKey })
     .from(providers)
@@ -325,7 +325,7 @@ export function resolveTitle(ref: TitleRef): Promise<ResolvedTitle> {
  */
 export async function persistTitles(resolved: ResolvedTitle[]) {
   if (resolved.length === 0) return;
-  const db = getDb();
+  const db = await getDb();
 
   const inserted = await db
     .insert(titles)
@@ -413,7 +413,7 @@ export async function persistTitles(resolved: ResolvedTitle[]) {
  */
 async function ensureProvidersExist(offers: Offer[]) {
   if (offers.length === 0) return;
-  const db = getDb();
+  const db = await getDb();
 
   const byId = new Map<number, Offer>();
   for (const offer of offers) byId.set(offer.providerId, offer);
