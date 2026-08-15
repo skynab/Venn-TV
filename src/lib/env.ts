@@ -10,10 +10,27 @@ import { z } from "zod";
 
 const nonEmpty = z.string().min(1);
 
+/**
+ * A missing credential is a setup problem, not a crash. Scripts catch this
+ * specifically so CI shows the fix rather than a stack trace through Drizzle.
+ *
+ * Note that an unset GitHub Actions secret arrives as an empty string rather
+ * than as undefined, which is why the check is for emptiness, not presence.
+ */
+export class ConfigError extends Error {
+  constructor(
+    readonly key: string,
+    hint: string,
+  ) {
+    super(`Missing or invalid env var ${key}. ${hint}`);
+    this.name = "ConfigError";
+  }
+}
+
 function read<T>(key: string, schema: z.ZodType<T>, hint: string): T {
   const parsed = schema.safeParse(process.env[key]);
   if (!parsed.success) {
-    throw new Error(`Missing or invalid env var ${key}. ${hint}`);
+    throw new ConfigError(key, hint);
   }
   return parsed.data;
 }

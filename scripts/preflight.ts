@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { sql } from "drizzle-orm";
 
+import { ConfigError } from "../src/lib/env";
 import { closeDb, getDb } from "../src/db";
 
 /**
@@ -167,7 +168,13 @@ async function main() {
 
 main()
   .catch((err) => {
-    console.error(err);
+    // A missing credential is a setup problem; printing the stack buries the
+    // one line that says what to do about it.
+    if (err instanceof ConfigError) {
+      console.error(`\n${err.message}`);
+    } else {
+      console.error(err);
+    }
     process.exitCode = 1;
   })
   .finally(async () => {

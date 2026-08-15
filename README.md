@@ -78,6 +78,27 @@ quota is spent and resumes where it left off. Their ~$5/mo Patreon tier lifts th
 cap to ~100k/day and turns this into a single pass — worth it if you want to sort
 by Rotten Tomatoes on day one.
 
+### Scheduled refresh (GitHub Actions)
+
+Three workflows keep the catalog current: availability nightly, rediscovery
+weekly, score backfill daily. They need repository secrets under
+**Settings → Secrets and variables → Actions**:
+
+| Secret | Needed by |
+|---|---|
+| `DATABASE_URL` | all three |
+| `TMDB_API_TOKEN` | availability, rediscovery |
+| `OMDB_API_KEY` | score backfill |
+
+Until those exist, **scheduled runs skip quietly** rather than failing every
+night — an unset secret arrives as an empty string, so an unconfigured repo
+would otherwise send a failure email daily for a setup step that simply hasn't
+happened yet. Triggering a workflow by hand still fails loudly, and names the
+missing secret.
+
+Seed the catalog before relying on these; refreshing an empty catalog does
+nothing.
+
 ### Keeping it fresh
 
 Streaming availability rots fast — titles leave services weekly.
